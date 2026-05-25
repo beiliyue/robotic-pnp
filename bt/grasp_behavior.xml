@@ -1,0 +1,143 @@
+<root BTCPP_format="4">
+  <!--
+    ============================================================
+    grasp_behavior.xml — 抓取行为树定义
+    
+    从 baxter-pnp/tasks/pnp.py 的 FSM 流程移植:
+      pick() 中的: open → approach → close → retract
+      place() 中的: approach → open → retract
+      
+    改用 Behavior Tree 后:
+      - RetryUntilSuccessful 替代 while 循环
+      - Fallback 替代 try-except
+      - ReactiveSequence 替代状态转移
+    ============================================================
+  -->
+
+  <BehaviorTree ID="GraspTree">
+    <ReactiveSequence name="MainSequence">
+      
+      <!-- ============ 前置条件检查 ============ -->
+      <Parallel name="Preconditions" threshold="2" failure_count="0">
+        <CameraReady    
+          camera_topic="/camera/status"
+          timeout="1000"
+        />
+        <RobotReady     
+          robot_topic="/robot/state"
+          timeout="1000"
+        />
+      </Parallel>
+
+      <!-- ============ 核心抓取循环 ============ -->
+      <RetryUntilSuccessful name="GraspLoop" num_attempts="5">
+        <Sequence name="GraspPipeline">
+          
+          <!-- Step 1: 目标检测 -->
+          <DetectObject 
+            camera_topic="/camera/rgb"
+            depth_topic="/camera/depth"
+            detection_service="/grasp/detection/detect"
+            timeout="3000"
+            confidence_threshold="0.5"
+          />
+          
+          <!-- Step 2: 运动规划（IK + 路径） -->
+          <PlanMotion
+            planner_service="/motion_planner/plan"
+            planning_group="arm"
+            timeout="5000"
+            velocity_scaling="0.3"
+          />
+          
+          <!-- Step 3: 移动到预抓取位姿 -->
+          <MoveToPreGrasp
+            robot_name="robot"
+            approach_distance="0.15"
+            step_size="0.05"
+            velocity="0.3"
+            force_threshold="-8.0"
+            hover_distance="0.12"
+          />
+          
+          <!-- Step 4: 视觉伺服精调 -->
+          <VisualServoRefine
+            camera_topic="/camera/rgb"
+            servo_service="/visual_servo/refine"
+            max_iterations="5"
+            convergence_threshold="0.005"
+            lambda="0.5"
+          />
+          
+          <!-- Step 5: 执行抓取 -->
+          <ExecuteGrasp
+            robot_name="robot"
+            force="10.0"
+            timeout="3000"
+            retract_distance="0.15"
+          />
+          
+          <!-- Step 6: 验证抓取 -->
+          <VerifyGrasp
+            robot_name="robot"
+            camera_topic="/camera/rgb"
+            check_method="force_feedback"
+            min_force_threshold="1.0"
+          />
+          
+        </Sequence>
+      </RetryUntilSuccessful>
+
+      <!-- ============ 恢复/降级流程 ============ -->
+      <Fallback name="RecoveryManager">
+        
+        <!-- 轻量恢复 -->
+        <Sequence name="LightRecovery">
+          <RetryDetection    
+            max_retries="3"
+            sleep_between_ms="500"
+          />
+          <RetryPlanning     
+            max_retries="3"
+            sleep_between_ms="500"
+          />
+          <RetryGrasp        
+            max_retries="3"
+            sleep_between_ms="1000"
+          />
+        </Sequence>
+        
+        <!-- 完全恢复 -->
+        <Sequence name="FullRecovery">
+          <ClearErrors/>
+          <HomeRobot
+            robot_name="robot"
+            velocity="0.5"
+          />
+          <RedetectAndRetry/>
+        </Sequence>
+        
+        <!-- 彻底失败报告 -->
+        <AbortAndReport
+          error_topic="/drgs/error"
+          log_message="Grasp failed after all recovery attempts"
+          error_code="GRASP_FAILED"
+        />
+      </Fallback>
+    </ReactiveSequence>
+  </BehaviorTree>
+
+  <!-- 标定行为树（移植自 calibrate.py） -->
+  <BehaviorTree ID="CalibrationTree">
+    <Sequence name="CalibrationSequence">
+      <HomeRobot robot_name="robot"/>
+      <CalibrateGripper robot_name="robot"/>
+      <MoveToCalibrationPoints
+        num_points="8"
+        move_completed_topic="/calibration/move_completed"
+        tool_position_topic="/calibration/tool_position"
+      />
+      <ReportCalibrationResult/>
+    </Sequence>
+  </BehaviorTree>
+</root>

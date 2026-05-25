@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>drgs</name>
+  <version>1.0.0</version>
+  <description>Distributed Robotic Grasping System — 多机器人分布式视觉抓取系统</description>
+
+  <maintainer email="developer@drgs.dev">Developer</maintainer>
+  <license>MIT</license>
+
+  <author>DRGS Team</author>
+
+  <!-- ============ 构建工具 ============ -->
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <!-- ============ 核心依赖 ============ -->
+  <depend>roscpp</depend>
+  <depend>rospy</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+  <depend>tf2_geometry_msgs</depend>
+  <depend>actionlib</depend>
+  <depend>actionlib_msgs</depend>
+  <depend>message_generation</depend>
+
+  <!-- ============ 可选依赖（按需开启） ============ -->
+  <!-- Baxter -->
+  <depend condition="$DRGS_ROBOT_BAXTER == 1">baxter_core_msgs</depend>
+  <depend condition="$DRGS_ROBOT_BAXTER == 1">baxter_interface</depend>
+  <!-- UR5 -->
+  <depend condition="$DRGS_ROBOT_UR5 == 1">ur_msgs</depend>
+  <depend condition="$DRGS_ROBOT_UR5 == 1">ur_client_library</depend>
+  <!-- MoveIt -->
+  <depend condition="$DRGS_USE_MOVEIT == 1">moveit_core</depend>
+  <depend condition="$DRGS_USE_MOVEIT == 1">moveit_ros_planning_interface</depend>
+  <!-- Realsense -->
+  <depend condition="$DRGS_CAMERA_REALSENSE == 1">realsense2_camera</depend>
+
+  <!-- ============ 测试依赖 ============ -->
+  <test_depend>rosunit</test_depend>
+  <test_depend>rostest</test_depend>
+
+  <!-- ============ 导出 ============ -->
+  <export>
+    <architecture_independent/>
+  </export>
+</package>

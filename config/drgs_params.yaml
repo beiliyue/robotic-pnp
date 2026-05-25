@@ -1,0 +1,67 @@
+# ============================================================
+# DRGS 全局配置
+# ============================================================
+
+# ---- 机器人配置 ----
+robot:
+  type: "baxter"           # baxter | ur5 | franka | xarm
+  name: "robot1"
+  limb: "right"            # baxter: left/right
+  max_velocity: 0.3        # m/s
+  max_acceleration: 0.2    # m/s²
+  home_joints: [0.0, -0.5, 0.0, 1.5, 0.0, 0.0, 0.0]  # baxter 7-DOF
+
+# ---- UR5 示例配置 ----
+#robot:
+#  type: "ur5"
+#  name: "ur5_1"
+#  ip_address: "192.168.1.10"
+#  port: 29999
+#  max_velocity: 0.5
+#  max_acceleration: 0.3
+
+# ---- 相机配置 ----
+camera:
+  type: "realsense"        # realsense | kinect | zed | usb
+  device_id: 0
+  width: 640
+  height: 480
+  fps: 30
+  enable_depth: true
+
+# ---- 检测配置 ----
+detection:
+  backend: "onnx"          # pytorch | onnx | tensorrt | rknn
+  model_path: "models/grasp_model.onnx"
+  confidence_threshold: 0.5
+  nms_threshold: 0.45
+  input_width: 640
+  input_height: 640
+  use_fp16: false
+  device_id: 0
+
+# ---- 抓取参数（移植自 baxter-pnp pnp.py） ----
+grasp:
+  hover_distance: 0.12     # 目标上方悬停距离 (m)
+  step_size: 0.05          # 接近步长 (m)
+  force_threshold: -8.0    # Z 轴力阈值 (N)
+  approach_velocity: 0.3   # 接近速度 (m/s)
+  retract_distance: 0.15   # 抓取后撤离距离 (m)
+  max_attempts: 5          # 最大重试次数
+
+# ---- 视觉伺服 ----
+visual_servo:
+  lambda: 0.5              # 控制增益
+  convergence_threshold: 0.005  # 收敛阈值 (m)
+  max_velocity: 0.3        # 最大线速度 (m/s)
+  max_angular_velocity: 0.5     # 最大角速度 (rad/s)
+  max_iterations: 10
+  position_gain: 0.8
+  orientation_gain: 0.5
+
+# ---- 监控 ----
+monitor:
+  port: 8080
+  video_fps: 15
+  log_level: "info"
+  enable_video_stream: true

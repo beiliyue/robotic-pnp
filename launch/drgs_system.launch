@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!--
+  drgs_system.launch — DRGS 完整系统启动
+
+  启动所有核心节点：
+    - 行为树调度器 (BT Scheduler)
+    - 检测服务 (Detection Service)
+    - 相机节点 (Camera Node)
+    - 机器人节点 (Robot Node)
+    - Web Monitor (FastAPI)
+-->
+<launch>
+  <!-- ============ 全局参数 ============ -->
+  <arg name="robot_type" default="baxter" />
+  <arg name="robot_name" default="robot1" />
+  <arg name="camera_type" default="realsense" />
+  <arg name="detection_backend" default="onnx" />
+  <arg name="bt_file" default="$(find drgs)/bt/grasp_behavior.xml" />
+  <arg name="config_file" default="$(find drgs)/config/drgs_params.yaml" />
+
+  <!-- 加载配置 -->
+  <rosparam command="load" file="$(arg config_file)" />
+
+  <!-- ============ 机器人节点 ============ -->
+  <node name="robot_node" pkg="drgs" type="drgs_scheduler_node" output="screen">
+    <param name="robot_type" value="$(arg robot_type)" />
+    <param name="robot_name" value="$(arg robot_name)" />
+    <param name="bt_file" value="$(arg bt_file)" />
+  </node>
+
+  <!-- ============ 检测服务 ============ -->
+  <node name="detection_node" pkg="drgs" type="drgs_detection_node" output="screen">
+    <param name="backend" value="$(arg detection_backend)" />
+    <param name="model_path" value="$(find drgs)/models/grasp_model.onnx" />
+    <param name="confidence_threshold" value="0.5" />
+  </node>
+
+  <!-- ============ Web Monitor ============ -->
+  <node name="web_monitor" pkg="drgs" type="web_monitor.py" output="screen">
+    <param name="port" value="8080" />
+    <param name="video_fps" value="15" />
+  </node>
+</launch>
